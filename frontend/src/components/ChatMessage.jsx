@@ -33,12 +33,20 @@ export default function ChatMessage({ message }) {
   const AgentIcon = agentMeta.icon;
 
   const handleDownloadPdf = () => {
-    if (message.pdfReportUrl) {
-      const downloadUrl = message.pdfReportUrl.startsWith('http')
-        ? message.pdfReportUrl
-        : `${import.meta.env.VITE_API_GATEWAY_URL || ''}${message.pdfReportUrl}`;
-      window.open(downloadUrl, '_blank');
+    if (!message.pdfReportUrl) return;
+    if (message.pdfReportUrl.startsWith('data:application/pdf')) {
+      const link = document.createElement('a');
+      link.href = message.pdfReportUrl;
+      link.download = `NexusAI_Report_${Date.now()}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
     }
+    const downloadUrl = message.pdfReportUrl.startsWith('http')
+      ? message.pdfReportUrl
+      : `${import.meta.env.VITE_API_GATEWAY_URL || ''}${message.pdfReportUrl}`;
+    window.open(downloadUrl, '_blank');
   };
 
   return (

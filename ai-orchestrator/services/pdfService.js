@@ -1,28 +1,22 @@
 const PDFDocument = require('pdfkit');
-const fs = require('fs');
 const path = require('path');
 
-const REPORTS_DIR = path.join(__dirname, '..', 'reports');
-
-// Ensure reports directory exists
-if (!fs.existsSync(REPORTS_DIR)) {
-  fs.mkdirSync(REPORTS_DIR, { recursive: true });
-}
+const REPORTS_DIR = path.join('/tmp', 'reports');
 
 /**
- * Generates a styled, publication-ready PDF report using PDFKit
+ * Generates a styled, publication-ready PDF report in memory using PDFKit
+ * and returns a base64 data URL (serverless-safe, no disk persistence required).
  * @param {Object} options
  * @param {string} options.reportId
  * @param {string} options.title
  * @param {string} options.topic
  * @param {string} options.summary
  * @param {Array<{heading: string, content: string}>} options.sections
- * @returns {Promise<string>} File path to generated PDF
+ * @returns {Promise<string>} Base64 data URL of the generated PDF
  */
 function generatePdfReport({ reportId, title, topic, summary, sections = [] }) {
   return new Promise((resolve, reject) => {
     try {
-      const filePath = path.join(REPORTS_DIR, `${reportId}.pdf`);
       const doc = new PDFDocument({
         size: 'A4',
         margin: 50,
@@ -33,8 +27,13 @@ function generatePdfReport({ reportId, title, topic, summary, sections = [] }) {
         }
       });
 
-      const writeStream = fs.createWriteStream(filePath);
-      doc.pipe(writeStream);
+      const chunks = [];
+      doc.on('data', (chunk) => chunks.push(chunk));
+      doc.on('end', () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        resolve(`data:application/pdf;base64,${pdfBuffer.toString('base64')}`);
+      });
+      doc.on('error', (err) => reject(err));
 
       // --- Header Banner ---
       doc
@@ -135,9 +134,6 @@ function generatePdfReport({ reportId, title, topic, summary, sections = [] }) {
         );
 
       doc.end();
-
-      writeStream.on('finish', () => resolve(filePath));
-      writeStream.on('error', (err) => reject(err));
     } catch (err) {
       reject(err);
     }

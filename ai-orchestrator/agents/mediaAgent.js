@@ -61,9 +61,10 @@ Output ONLY valid JSON in this exact schema:
     }
   }
 
-  // Generate the PDF document via PDFKit
+  // Generate the PDF document in memory via PDFKit
+  let pdfReportUrl = '';
   try {
-    await generatePdfReport({
+    pdfReportUrl = await generatePdfReport({
       reportId,
       title,
       topic: prompt,
@@ -82,7 +83,7 @@ Output ONLY valid JSON in this exact schema:
   return {
     response: markdownContent,
     pdfReportId: reportId,
-    pdfReportUrl: `/api/ai/download-pdf/${reportId}`,
+    pdfReportUrl,
     routerPath: ['Supervisor Router', 'Media Agent', 'PDFKit Report Compiler']
   };
 }
