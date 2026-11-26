@@ -1,0 +1,188 @@
+services:
+  # ==========================================
+  # 1. Persistent Data Layer
+  # ==========================================
+  mongodb:
+    image: mongo:7
+    container_name: nexus-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - nexus-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: nexus-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - nexus-network
+
+  # ==========================================
+  # 2. Microservices Layer
+  # ==========================================
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: nexus-auth-service
+    restart: unless-stopped
+    ports:
+      - "4001:4001"
+    volumes:
+      - ./auth-service:/app
+      - /app/node_modules
+    environment:
+      - PORT=4001
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017/nexusai}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-nexus-ai-4842b}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - nexus-network
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    container_name: nexus-payment-service
+    restart: unless-stopped
+    ports:
+      - "4002:4002"
+    volumes:
+      - ./payment-service:/app
+      - /app/node_modules
+    environment:
+      - PORT=4002
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017/nexusai}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_test_U1gDP4Md2FXLam}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-oCdAo0d6caP5S6mLirz0ksEO}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - nexus-network
+
+  ai-orchestrator:
+    build:
+      context: ./ai-orchestrator
+      dockerfile: Dockerfile
+    container_name: nexus-ai-orchestrator
+    restart: unless-stopped
+    ports:
+      - "4003:4003"
+    volumes:
+      - ./ai-orchestrator:/app
+      - /app/node_modules
+    environment:
+      - PORT=4003
+      - MONGO_URI=${MONGO_URI:-mongodb://mongodb:27017/nexusai}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - QDRANT_URL=${QDRANT_URL:-http://qdrant:6333}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - TAVILY_API_KEY=${TAVILY_API_KEY}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - nexus-network
+
+  # ==========================================
+  # 3. Gateway Layer
+  # ==========================================
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: nexus-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8000"
+    environment:
+      - PORT=8000
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - PAYMENT_SERVICE_URL=http://payment-service:4002
+      - AI_ORCHESTRATOR_URL=http://ai-orchestrator:4003
+    depends_on:
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      ai-orchestrator:
+        condition: service_started
+    networks:
+      - nexus-network
+
+  # ==========================================
+  # 4. Client Layer
+  # ==========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexus-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_GATEWAY_URL=http://localhost:8080
+      - VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
+      - VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}
+      - VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}
+      - VITE_RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-rzp_test_U1gDP4Md2FXLam}
+    depends_on:
+      - api-gateway
+    networks:
+      - nexus-network
+
+networks:
+  nexus-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  redis-data:
+  qdrant-data:

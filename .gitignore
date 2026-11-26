@@ -1,0 +1,22 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build Outputs
+frontend/dist/
+**/dist/
+**/build/
+
+# Generated PDF Reports
+ai-orchestrator/reports/*.pdf
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
