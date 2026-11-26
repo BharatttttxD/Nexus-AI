@@ -5,7 +5,7 @@ const { getModel } = require('../services/geminiClient');
  * Generates robust, well-documented code and extracts a live HTML/CSS/JS sandbox bundle for instant interactive preview.
  */
 async function runCodingAgent(prompt, context = {}) {
-  const model = getModel('gemini-1.5-flash');
+  const model = getModel('gemini-2.5-flash');
 
   const systemPrompt = `
 You are NexusAI's Specialized Full-Stack Coding Agent.

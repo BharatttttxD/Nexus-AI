@@ -6,7 +6,7 @@ const { generatePdfReport } = require('../services/pdfService');
  * Synthesizes deep structured research and builds a downloadable executive PDF report via PDFKit.
  */
 async function runMediaAgent(prompt, context = {}) {
-  const model = getModel('gemini-1.5-flash');
+  const model = getModel('gemini-2.5-flash');
   const reportId = `report_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
   let title = `Executive Research: ${prompt.slice(0, 50)}`;

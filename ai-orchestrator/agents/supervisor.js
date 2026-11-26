@@ -5,7 +5,7 @@ const { getModel } = require('../services/geminiClient');
  * Analyzes the intent of the prompt and classifies which specialized agent should process it
  */
 async function routePrompt(prompt) {
-  const model = getModel('gemini-1.5-flash');
+  const model = getModel('gemini-2.5-flash');
 
   // Rule-based heuristic check for immediate speed / deterministic routing
   const lower = prompt.toLowerCase();

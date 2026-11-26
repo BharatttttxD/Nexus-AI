@@ -5,7 +5,7 @@ const { getModel } = require('../services/geminiClient');
  * Handles multi-turn general conversation, deep conceptual explanations, and structured reasoning.
  */
 async function runChatAgent(prompt, context = {}) {
-  const model = getModel('gemini-1.5-flash');
+  const model = getModel('gemini-2.5-flash');
 
   const systemPrompt = `
 You are NexusAI's General Intelligence & Reasoning Agent.

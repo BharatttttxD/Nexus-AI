@@ -16,7 +16,7 @@ if (GEMINI_API_KEY && !GEMINI_API_KEY.includes('your_gemini')) {
  * Returns a generative model instance or null
  * @param {string} modelName
  */
-function getModel(modelName = 'gemini-1.5-flash') {
+function getModel(modelName = 'gemini-2.5-flash') {
   if (!genAI) return null;
   return genAI.getGenerativeModel({ model: modelName });
 }

@@ -61,7 +61,7 @@ async function runSearchAgent(prompt, context = {}) {
   }
 
   // 2. Synthesize using Gemini
-  const model = getModel('gemini-1.5-flash');
+  const model = getModel('gemini-2.5-flash');
   let finalMarkdown = '';
 
   if (model) {
