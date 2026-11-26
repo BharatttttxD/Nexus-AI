@@ -1,0 +1,76 @@
+services:
+  - type: web
+    name: nexus-auth-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./auth-service/Dockerfile
+    dockerContext: ./auth-service
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 4001
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+
+  - type: web
+    name: nexus-payment-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./payment-service/Dockerfile
+    dockerContext: ./payment-service
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 4002
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+  - type: web
+    name: nexus-ai-orchestrator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./ai-orchestrator/Dockerfile
+    dockerContext: ./ai-orchestrator
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 4003
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+
+  - type: web
+    name: nexus-api-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: ./api-gateway
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: REDIS_URL
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: PAYMENT_SERVICE_URL
+        sync: false
+      - key: AI_ORCHESTRATOR_URL
+        sync: false
